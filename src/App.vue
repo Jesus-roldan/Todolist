@@ -1,13 +1,14 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue';
+import TodoItem from './components/TodoItem.vue';
 
 const CLE_LOCALSTORAGE_TACHES = 'todolist:taches';
 const CLE_LOCALSTORAGE_PROCHAIN_ID = 'todolist:prochainId';
 
 const tachesInitiales = [
-  { id: 1, libelle: 'Apprendre Vue.js', terminee: true, ordre: 1 },
-  { id: 2, libelle: 'Créer la Todolist', terminee: false, ordre: 2 },
-  { id: 3, libelle: 'Ajouter le tri', terminee: false, ordre: 3 },
+  { id: 1, texte: 'Apprendre Vue.js', terminee: true, ordre: 1 },
+  { id: 2, texte: 'Créer la Todolist', terminee: false, ordre: 2 },
+  { id: 3, texte: 'Ajouter le tri', terminee: false, ordre: 3 },
 ];
 
 const taches = reactive(tachesInitiales);
@@ -55,24 +56,19 @@ const tachesTriees = computed(() => {
             case 'creation':
                 return a.id - b.id;
             case 'libelleAsc':
-                return a.libelle.localeCompare(b.libelle);
+                return a.texte.localeCompare(b.texte);
             case 'libelleDesc':
-                return b.libelle.localeCompare(a.libelle);
+                return b.texte.localeCompare(a.texte);
             case 'terminee':
                 if (a.terminee !== b.terminee) {
                     return a.terminee - b.terminee;
                 }
-                return a.libelle.localeCompare(b.libelle);
+                return a.texte.localeCompare(b.texte);
             default:
                 return a.ordre - b.ordre;
         }
     });
 });
-
-function enregistrerLocalStorage() {
-  localStorage.setItem(CLE_LOCALSTORAGE_TACHES, JSON.stringify(taches));
-  localStorage.setItem(CLE_LOCALSTORAGE_PROCHAIN_ID, prochainId.value);
-}
 
 function chargerLocalStorage() {
   const tachesSauvegardees = localStorage.getItem(CLE_LOCALSTORAGE_TACHES);
@@ -97,7 +93,7 @@ function ajouterTache() {
 
   const nouvelleTacheObj = {
     id: prochainId.value,
-    libelle: nouvelleTache.value.trim(),
+    texte: nouvelleTache.value.trim(),
     terminee: false,
     ordre: prochainId.value,
   };
@@ -184,36 +180,19 @@ function descendre(id) {
     <p v-if="aDesTaches" class="empty-message">Aucune tâche à afficher</p>
 
     <ul v-else class="taches-list">
-      <li
-        v-for="tache in tachesTriees"
+     <TodoItem
+      v-for="tache in tachesTriees"
         :key="tache.id"
+        :id="tache.id"
+        :texte="tache.texte"
+        :terminee="tache.terminee"
         :class="{ terminee: tache.terminee }"
-      >
-        <span class="libelle">{{ tache.libelle }}</span>
-
-        <div class="actions">
-          <button
-            @click="monter(tache.id)"
-            :disabled="peutUtiliserTriManuel"
-          >
-            ⬆
-          </button>
-          <button
-            @click="descendre(tache.id)"
-            :disabled="peutUtiliserTriManuel"
-          >
-            ⬇
-          </button>
-
-          <button @click="basculerTerminee(tache.id)" class="btn-toggle">
-            {{ tache.terminee ? '↻' : '✔' }}
-          </button>
-
-          <button @click="supprimerTache(tache.id)" class="btn-delete">
-            🗑 Supprimer
-          </button>
-        </div>
-      </li>
+        :peut-utiliser-tri-manuel="peutUtiliserTriManuel"
+        @demanderSuppression="supprimerTache"
+        @demanderChangementStatut="basculerTerminee"
+        @demenderMonter="monter"
+        @demenderDescendre="descendre"
+         />
     </ul>
   </div>
 </template>
@@ -261,6 +240,11 @@ hr {
     margin-top: 5px;
 }
 
+.actions {
+  display: flex;
+  gap: 5px;
+}
+
 .taches-list {
   list-style: none;
   padding: 0;
@@ -282,19 +266,14 @@ hr {
   background-color: #f9f9f9;
 }
 
-.libelle {
+.texte {
     flex-grow: 1;
     margin-right: 15px;
 }
 
-.taches-list li.terminee .libelle {
+.taches-list li.terminee .texte {
   text-decoration: line-through;
   color: #a0a0a0;
-}
-
-.actions {
-  display: flex;
-  gap: 5px;
 }
 
 button {
@@ -306,24 +285,4 @@ button {
   transition: background-color 0.2s;
 }
 
-button:hover:not([disabled]) {
-  background-color: #e0e0e0;
-}
-
-button[disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-toggle {
-    background-color: #d4edda;
-    border-color: #c3e6cb;
-    color: #155724;
-}
-
-.btn-delete {
-    background-color: #f8d7da;
-    border-color: #f5c6cb;
-    color: #721c24;
-}
 </style>
